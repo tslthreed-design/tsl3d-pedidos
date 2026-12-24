@@ -9,15 +9,19 @@
 <link rel="icon" href="img/logo-tsl3d.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css?v=2">
+<link rel="stylesheet" href="css/tema.css?v=2">
 </head>
 <body>
 
 <main id="tela-login">
+  <canvas id="ceu" aria-hidden="true"></canvas>
+  <svg class="cabine" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><path fill="#0A0F28" d="M0 0H1000V26H640L610 44H390L360 26H34V520L90 600H0ZM1000 0V600H910L966 520V0Z"/><path fill="#0F1740" d="M0 600L90 600 130 572H870L910 600Z"/><path fill="none" stroke="#3E6BC8" stroke-width="1.500" vector-effect="non-scaling-stroke" d="M34 26V520L90 600M966 26V520L910 600M34 26H360L390 44H610L640 26H966"/></svg>
   <form id="form-login">
     <img src="img/logo-tsl3d.png" alt="TSL3D. Liberdade para imaginar, poder para imprimir." width="180" height="180">
-    <h1>Pedidos e filamentos</h1>
+    <h1>Central de comando</h1>
+    <p class="lema">Pedidos e filamentos da TSL3D</p>
     <label>Usuário<input id="login-usuario" autocomplete="username" autocapitalize="characters" required></label>
     <label>Senha<input id="login-senha" type="password" autocomplete="current-password" required></label>
     <p id="login-erro" class="erro" role="alert"></p>
@@ -45,6 +49,7 @@
 
   <p id="faixa-sinc" role="status" hidden><span></span> <button class="link" id="btn-sinc">Tentar agora</button></p>
 
+  <div class="cena" aria-hidden="true"><canvas id="batalha"></canvas></div>
   <section class="vista" id="vista-esteira">
     <div class="cabeca">
       <div><h1>Esteira de pedidos</h1><p id="resumo"></p></div>
@@ -162,7 +167,8 @@
 <dialog id="dlg-confirma" class="menor"><div class="corpo"><p id="confirma-txt"></p></div><footer><button class="btn" id="confirma-nao">Cancelar</button><button class="btn perigo" id="confirma-sim"></button></footer></dialog>
 
 <div id="toast" role="status" popover="manual"><span></span><button class="link" hidden>Desfazer</button></div>
-<script src="js/config.js"></script>
-<script src="js/app.js"></script>
+<script src="js/tema.js?v=2"></script>
+<script src="js/config.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
