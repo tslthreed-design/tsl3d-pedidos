@@ -44,6 +44,24 @@ h2{font-size:18px}
 @media(prefers-reduced-motion:no-preference){.cartao.nova .sabre i{animation:acender .5s ease-out}@keyframes acender{from{transform:scaleX(0)}}}
 .cartao.fantasma{box-shadow:0 0 26px #48DDFF88}
 
+/* perfil */
+#btn-perfil{position:relative;flex:none;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;line-height:0}
+.foto-perfil,#pf-foto{border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #4FA8FF}
+#btn-perfil:hover img,#btn-perfil:has(+:popover-open) img{box-shadow:0 0 0 3px var(--amarelo)}
+#btn-perfil svg{position:absolute;right:-5px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--amarelo);fill:none;stroke:#0B1233;stroke-width:2.5}
+#menu-perfil{position:fixed;inset:auto;margin:0;width:270px;padding:8px;border:1px solid #4FA8FF;border-radius:var(--canto);background:var(--sup);color:var(--txt);box-shadow:0 14px 34px #000a}
+#menu-perfil .quem{display:flex;align-items:center;gap:14px;padding:10px 8px 14px;margin-bottom:6px;border-bottom:1px solid var(--linha)}
+#menu-perfil .quem img{width:64px;height:64px;flex:none}
+#menu-perfil .quem p{min-width:0;margin:0;overflow-wrap:anywhere}
+#menu-perfil .quem b{display:block;font-size:17px}
+#menu-perfil .quem span{color:var(--suave);font-size:14px}
+#menu-perfil>button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 10px;border:0;border-radius:4px 10px 4px 10px;background:none;color:var(--txt);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+#menu-perfil>button:hover{background:var(--alto)}
+#menu-perfil>button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#menu-perfil>#btn-sair{color:#FF8591}
+.troca-foto{display:grid;justify-items:center;gap:16px}
+.troca-foto .linha{justify-content:center}
+
 @media(min-width:761px){#tela-login{padding:0 5%}}
 @media(max-width:760px){
   #tela-login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
