@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@500;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=4">
-<link rel="stylesheet" href="css/tema.css?v=4">
+<link rel="stylesheet" href="css/estilo.css?v=5">
+<link rel="stylesheet" href="css/tema.css?v=5">
 </head>
 <body>
 
@@ -146,6 +146,11 @@
     <div class="corpo">
       <div class="linha"><label class="cresce">Nome da cor<input id="f-nome" placeholder="Azul royal" autocomplete="off"></label><label>Cor<input type="color" id="f-cor"></label></div>
       <div class="linha"><label class="cresce">Material<select id="f-material"></select></label><label class="cresce">Marca<input id="f-marca" autocomplete="off"></label></div>
+      <fieldset class="campo-vida"><legend>Vida do rolo</legend><div class="opcoes">
+        <label><input type="radio" name="f-vida" value="inicio"><span>Início</span></label>
+        <label><input type="radio" name="f-vida" value="meio"><span>Meio</span></label>
+        <label><input type="radio" name="f-vida" value="fim"><span>Fim</span></label>
+      </div></fieldset>
       <div class="linha"><label class="cresce">Quanto tem (g)<input id="f-peso" type="number" min="0" inputmode="numeric"></label><label class="cresce">Avisar abaixo de (g)<input id="f-minimo" type="number" min="0" inputmode="numeric"></label></div>
     </div>
     <p class="erro" id="f-erro" role="alert"></p>
@@ -188,8 +193,8 @@
 <dialog id="dlg-confirma" class="menor"><div class="corpo"><p id="confirma-txt"></p></div><footer><button class="btn" id="confirma-nao">Cancelar</button><button class="btn perigo" id="confirma-sim"></button></footer></dialog>
 
 <div id="toast" role="status" popover="manual"><span></span><button class="link" hidden>Desfazer</button></div>
-<script src="js/tema.js?v=4"></script>
-<script src="js/config.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/tema.js?v=5"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
