@@ -7,7 +7,7 @@ const ETAPAS = ['Na fila', 'Preparando', 'Imprimindo', 'Pronto p/ entrega', 'Ent
 const LEGENDAS = ['No hangar', 'Traçando a rota', 'No hiperespaço', 'Aproximação final', 'Missão cumprida'];
 const ENTREGUE = ETAPAS.length - 1;
 const ORIGENS = ['Instagram', 'Indicação', 'WhatsApp', 'Facebook', 'Marketplace', 'Pessoalmente', 'Outro'];
-const MATERIAIS = ['PLA', 'PLA Silk', 'PETG', 'ABS', 'ASA', 'TPU', 'Resina', 'Outro'];
+const MATERIAIS = ['PLA', 'PLA Fosco', 'PLA Silk', 'PLA Light', 'PETG', 'ABS', 'ASA', 'TPU', 'Resina', 'Outro'];
 const DIAS_NA_ESTEIRA = 30; // entregues há mais tempo ficam só no histórico do cliente
 
 const $ = s => document.querySelector(s);
@@ -657,19 +657,27 @@ $('#c-excluir').onclick = async () => {
 
 /* ---------- filamentos ---------- */
 const corValida = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
+// Vida do rolo: sai da quantidade em gramas, então descontar o uso também muda a vida
+const VIDAS = [['inicio', 'Início', 1000], ['meio', 'Meio', 500], ['fim', 'Fim', 150]];
+const vidaDe = g => g <= 0 ? '' : g <= 250 ? 'fim' : g <= 650 ? 'meio' : 'inicio';
+const pesoDaVida = (v, minimo) => v === 'fim' ? Math.min(150, minimo || 150) : VIDAS.find(x => x[0] === v)[2];
+const NOME_VIDA = {'': 'Acabou', fim: 'Fim de vida', meio: 'Meia vida', inicio: 'Início de vida'};
+const ORDEM_VIDA = ['', 'fim', 'meio', 'inicio'];
+const gramas = f => `${f.aprox && f.peso > 0 ? 'Cerca de ' : ''}${Number(f.peso) || 0} g`;
 function rolo(f) { // planeta na cor do filamento; o anel de energia mostra quanto resta
   const id = 'pl' + esc(f.id), pct = Math.min(1, f.peso / 1000), v = 2 * Math.PI * 45, n = nivel(f);
-  const anel = `<g transform="rotate(-90 50 50)" fill="none" stroke-width="5"><circle cx="50" cy="50" r="45" stroke="#26326C"/><circle cx="50" cy="50" r="45" stroke="${['#FF8591', '#FFCB66', '#66E3AE'][n]}" stroke-dasharray="${pct * v} ${v}"/></g>`;
+  const anel = `<g transform="rotate(-90 50 50)" fill="none" stroke-width="5"><circle cx="50" cy="50" r="45" stroke="#26326C"/><circle cx="50" cy="50" r="45" stroke="${['#FF8591', '#FFCB66', '#48DDFF', '#66E3AE'][ORDEM_VIDA.indexOf(vidaDe(f.peso))]}" stroke-dasharray="${pct * v} ${v}"/></g>`;
   if (!n) return `<svg viewBox="0 0 100 100" aria-hidden="true">${anel}<g fill="#4A5792"><path d="M48 24A26 26 0 0 0 25 46L40 52 46 40Z"/><path d="M55 23A27 27 0 0 1 76 44L62 47 54 37Z"/><path d="M24 53A27 27 0 0 0 44 76L47 62 38 56Z"/><path d="M77 52A27 27 0 0 1 53 77L55 60 66 53Z"/><circle cx="51" cy="50" r="3"/><circle cx="45" cy="57" r="1.500"/><circle cx="60" cy="52" r="1.500"/></g></svg>`;
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="36"/></clipPath><radialGradient id="${id}s" cx=".3" cy=".28" r=".8"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#02040F" stop-opacity="0"/><stop offset="1" stop-color="#02040F" stop-opacity=".8"/></radialGradient></defs>${anel}<g clip-path="url(#${id})"><rect width="100" height="100" fill="${corValida(f.cor)}"/><path d="M10 34Q50 26 90 40V46Q50 34 10 42ZM10 60Q50 53 90 66V70Q50 60 10 65Z" fill="#7F8BB8" opacity=".35"/><circle cx="50" cy="50" r="36" fill="url(#${id}s)"/></g></svg>`;
 }
 function desenharFilamentos() {
   const faltam = D.filamentos.filter(f => nivel(f) < 2 && !f.comprado);
-  $('#resumo-filamentos').textContent = faltam.length ? `Para comprar: ${faltam.map(f => `${f.nome} (${f.material})`).join(', ')}.` : D.filamentos.length ? 'Nada para comprar agora.' : '';
-  $('#lista-filamentos').innerHTML = D.filamentos.length ? `<div class="rolos">${[...D.filamentos].sort((a, b) => nivel(a) - nivel(b) || a.nome.localeCompare(b.nome)).map(f => {
-    const n = nivel(f);
+  $('#resumo-filamentos').textContent = faltam.length > 4 ? `${faltam.length} filamentos para comprar. Eles aparecem primeiro na lista.` : faltam.length ? `Para comprar: ${faltam.map(f => `${f.nome} (${f.material})`).join(', ')}.` : D.filamentos.length ? 'Nada para comprar agora.' : '';
+  $('#lista-filamentos').innerHTML = D.filamentos.length ? `<div class="rolos">${[...D.filamentos].sort((a, b) => ORDEM_VIDA.indexOf(vidaDe(a.peso)) - ORDEM_VIDA.indexOf(vidaDe(b.peso)) || a.nome.localeCompare(b.nome)).map(f => {
+    const n = nivel(f), vida = vidaDe(f.peso);
     return `<article class="rolo" data-id="${esc(f.id)}">
-      <div class="cima">${rolo(f)}<div><b class="prazo ${['ruim', 'perto', 'ok'][n]}">${['Acabou', 'Acabando', 'Em estoque'][n]}</b><h3>${esc(f.nome)}</h3><small>${esc([f.material, f.marca].filter(Boolean).join(', '))}</small><strong>${Number(f.peso) || 0} g</strong><small>Avisa abaixo de ${Number(f.minimo) || 0} g</small></div></div>
+      <div class="cima">${rolo(f)}<div><b class="prazo ${{'': 'ruim', fim: 'perto', meio: 'meia', inicio: 'ok'}[vida]}">${NOME_VIDA[vida]}</b><h3>${esc(f.nome)}</h3><small>${esc([f.material, f.marca].filter(Boolean).join(', '))}</small><strong>${gramas(f)}</strong><small>Avisa abaixo de ${Number(f.minimo) || 0} g</small></div></div>
+      <div class="vida" role="group" aria-label="Vida do filamento ${esc(f.nome)}">${VIDAS.map(([v, t]) => `<button class="v-${v}" data-a="vida" data-v="${v}" aria-pressed="${v === vida}">${t}</button>`).join('')}</div>
       ${n < 2 ? `<label class="marcar"><input type="checkbox"${f.comprado ? ' checked' : ''}>Já comprei, está a caminho</label>` : ''}
       <form><input type="number" min="1" inputmode="numeric" placeholder="Usei (g)" aria-label="Gramas usadas de ${esc(f.nome)}"><button class="btn">Descontar</button></form>
       <div class="linha"><button class="btn" data-a="chegou">Chegou 1 kg</button><button class="btn" data-a="editar">Editar</button></div></article>`;
@@ -677,7 +685,7 @@ function desenharFilamentos() {
 }
 const filamentoDe = e => D.filamentos.find(f => f.id === e.target.closest('.rolo')?.dataset.id);
 function mudarPeso(f, novo, msg) {
-  const antes = {peso: f.peso, comprado: f.comprado}, id = f.id;
+  const antes = {peso: f.peso, comprado: f.comprado, aprox: !!f.aprox}, id = f.id;
   f.peso = Math.max(0, novo);
   if (novo > antes.peso) f.comprado = false;
   gravar();
@@ -693,8 +701,17 @@ $('#lista-filamentos').addEventListener('click', e => {
   const a = e.target.closest('[data-a]')?.dataset.a, f = a && filamentoDe(e);
   if (a === 'chegou') mudarPeso(f, f.peso + 1000, `${f.nome}: mais 1 kg`);
   if (a === 'editar') abrirFilamento(f);
+  if (a === 'vida') {
+    const v = e.target.closest('[data-v]').dataset.v;
+    if (v === vidaDe(f.peso)) return;
+    mudarPeso(f, pesoDaVida(v, f.minimo), `${f.nome}: ${NOME_VIDA[v].toLowerCase()}`);
+    f.aprox = true; gravar();
+  }
 });
-let filamentoAberto = null;
+let filamentoAberto = null, pesoAprox = false;
+const marcarVida = () => $$('[name=f-vida]').forEach(r => r.checked = r.value === vidaDe(parseInt($('#f-peso').value) || 0));
+$$('[name=f-vida]').forEach(r => r.onchange = () => { $('#f-peso').value = pesoDaVida(r.value, parseInt($('#f-minimo').value)); pesoAprox = true; });
+$('#f-peso').oninput = () => { pesoAprox = false; marcarVida(); };
 $('#btn-novo-filamento').onclick = () => abrirFilamento();
 function abrirFilamento(f) {
   filamentoAberto = f?.id || '';
@@ -705,6 +722,7 @@ function abrirFilamento(f) {
   $('#f-material').innerHTML = opcoes(MATERIAIS, v.material);
   for (const k of ['nome', 'marca', 'peso', 'minimo']) $('#f-' + k).value = v[k];
   $('#f-cor').value = corValida(v.cor);
+  pesoAprox = !!v.aprox; marcarVida();
   $('#dlg-filamento').showModal();
 }
 $('#form-filamento').onsubmit = async e => {
@@ -712,7 +730,7 @@ $('#form-filamento').onsubmit = async e => {
   const nome = $('#f-nome').value.trim();
   if (!nome) { $('#f-erro').textContent = 'Escreva o nome da cor.'; return; }
   const n = s => Math.max(0, parseInt($(s).value) || 0);
-  const dados = {nome, cor: $('#f-cor').value, material: $('#f-material').value, marca: $('#f-marca').value.trim(), peso: n('#f-peso'), minimo: n('#f-minimo')};
+  const dados = {nome, cor: $('#f-cor').value, material: $('#f-material').value, marca: $('#f-marca').value.trim(), peso: n('#f-peso'), minimo: n('#f-minimo'), aprox: pesoAprox};
   const f = D.filamentos.find(x => x.id === filamentoAberto);
   f ? Object.assign(f, dados) : D.filamentos.push({id: novoId(), comprado: false, ...dados});
   $('#dlg-filamento').close();
