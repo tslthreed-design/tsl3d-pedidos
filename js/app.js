@@ -264,7 +264,6 @@ $('#form-login').addEventListener('submit', async e => {
   }
   b.disabled = false; b.textContent = 'Entrar';
 });
-$('#btn-sair').onclick = () => { sessionStorage.removeItem('tsl3d-entrou'); location.reload(); };
 async function abrirApp(recebido) {
   try {
     banco = await abrirBanco();
@@ -302,6 +301,7 @@ function desenhar() {
   if (!D || arrasto?.ativo) return;
   $('#faixa-exemplo').hidden = !D.exemplo;
   $('#n-avisos').textContent = avisos().length || '';
+  desenharPerfil();
   ({esteira: desenharEsteira, clientes: desenharClientes, filamentos: desenharFilamentos})[vista]();
 }
 
@@ -726,6 +726,80 @@ $('#f-excluir').onclick = async () => {
   gravar();
 };
 
+/* ---------- perfil ----------
+   Fica dentro de config, que já vai para a planilha. A foto é pequena (256 px) e viaja junto. */
+const LOGO = 'img/logo-tsl3d.png', LIMITE_FOTO = 30000; // uma célula da planilha aceita até 50 mil letras
+const perfil = () => D.config.perfil || {};
+const fotoPerfil = f => /^data:image\/jpeg;base64,/.test(f || '') ? f : LOGO;
+let fotoNova = '';
+function desenharPerfil() {
+  const p = perfil(), src = fotoPerfil(p.foto);
+  $$('.foto-perfil').forEach(i => { if (i.getAttribute('src') !== src) i.src = src; });
+  $('#m-nome').textContent = p.nome || 'TSL3D';
+  $('#m-funcao').textContent = p.funcao || 'Impressão 3D';
+}
+const menu = $('#menu-perfil');
+menu.addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const r = $('#btn-perfil').getBoundingClientRect();
+  menu.style.left = r.left + 'px'; menu.style.top = r.bottom + 8 + 'px';
+});
+function mostrarFotoNova() {
+  $('#pf-foto').src = fotoPerfil(fotoNova);
+  $('#pf-tirar').hidden = !fotoNova;
+}
+function abrirPerfil() {
+  const p = perfil();
+  menu.hidePopover();
+  fotoNova = p.foto || '';
+  $('#pf-nome').value = p.nome || ''; $('#pf-funcao').value = p.funcao || ''; $('#pf-tel').value = mascaraTel(p.tel);
+  $('#pf-erro').textContent = '';
+  mostrarFotoNova();
+  $('#dlg-perfil').showModal();
+}
+$('#btn-editar-perfil').onclick = abrirPerfil;
+$('#btn-foto-perfil').onclick = () => { abrirPerfil(); $('#pf-arquivo').click(); };
+$('#pf-trocar').onclick = () => $('#pf-arquivo').click();
+$('#pf-tirar').onclick = () => { fotoNova = ''; mostrarFotoNova(); };
+$('#pf-tel').oninput = e => e.target.value = mascaraTel(e.target.value);
+$('#pf-arquivo').onchange = async e => {
+  const arq = e.target.files[0];
+  e.target.value = '';
+  if (!arq) return;
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight, lado = Math.min(w, h), c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
+    x.drawImage(img, (w - lado) / 2, (h - lado) / 3, lado, lado, 0, 0, 256, 256); // em foto em pé, puxa para cima, onde fica o rosto
+    let q = .85, f;
+    do { f = c.toDataURL('image/jpeg', q); q -= .1; } while (f.length > LIMITE_FOTO && q > .1);
+    if (f.length > LIMITE_FOTO) throw new Error('grande');
+    fotoNova = f;
+    $('#pf-erro').textContent = '';
+    mostrarFotoNova();
+  } catch { $('#pf-erro').textContent = 'Não consegui usar essa imagem. Tente outra, em JPG ou PNG.'; }
+  finally { URL.revokeObjectURL(url); }
+};
+$('#form-perfil').onsubmit = async e => {
+  e.preventDefault();
+  D.config = {...D.config, perfil: {nome: $('#pf-nome').value.trim(), funcao: $('#pf-funcao').value.trim(), tel: digitos($('#pf-tel').value), foto: fotoNova}};
+  $('#dlg-perfil').close();
+  await gravar();
+  avisar('Perfil salvo.');
+};
+$('#btn-sair').onclick = async () => {
+  menu.hidePopover();
+  if (NUVEM && (pendencias().length || S.fotos.length) && !await confirmar('Algumas mudanças ainda não chegaram à planilha. Elas ficam guardadas neste aparelho e são enviadas quando você entrar de novo aqui.', 'Sair assim mesmo')) return;
+  sessionStorage.removeItem('tsl3d-entrou');
+  location.reload();
+};
+
 /* ---------- ajustes ---------- */
 $('#btn-ajustes').onclick = () => {
   $('#a-dias').value = D.config.dias;
@@ -755,14 +829,18 @@ $('#a-arquivo').onchange = async e => {
     const j = JSON.parse(await arq.text()), d = j.dados;
     if (j.app !== 'tsl3d-pedidos' || !['clientes', 'pedidos', 'filamentos'].every(k => Array.isArray(d[k])) || !Array.isArray(j.fotos)) throw new Error('formato');
     if (!await confirmar(`Trocar tudo o que está aqui pela cópia, com ${plural(d.clientes.length, 'cliente', 'clientes')} e ${plural(d.pedidos.length, 'pedido', 'pedidos')}?`, 'Trocar pela cópia')) return;
-    await trocarTudo({...vazio(), ...d}, j.fotos);
+    const nova = {...vazio(), ...d};
+    nova.config = {perfil: D.config.perfil, ...nova.config}; // cópia antiga, sem perfil, não apaga o atual
+    await trocarTudo(nova, j.fotos);
     $('#dlg-ajustes').close();
     avisar('Cópia restaurada.');
   } catch (erro) { console.error(erro); avisar('Esse arquivo não é uma cópia válida do TSL3D Pedidos.'); }
 };
 $('#btn-limpar-exemplos').onclick = async () => {
   if (!await confirmar('Apagar tudo o que está na página, inclusive o que você cadastrou durante o teste, e começar do zero?', 'Apagar e começar')) return;
-  await trocarTudo(vazio(), []);
+  const novo = vazio();
+  novo.config.perfil = D.config.perfil;
+  await trocarTudo(novo, []);
   avisar('Pronto. Cadastre seu primeiro cliente.');
 };
 
