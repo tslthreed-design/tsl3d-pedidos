@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@500;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=3">
-<link rel="stylesheet" href="css/tema.css?v=3">
+<link rel="stylesheet" href="css/estilo.css?v=4">
+<link rel="stylesheet" href="css/tema.css?v=4">
 </head>
 <body>
 
@@ -32,7 +32,13 @@
 
 <div id="tela-app" hidden>
   <header class="topo">
-    <img src="img/logo-tsl3d.png" alt="TSL3D" width="52" height="52">
+    <button id="btn-perfil" popovertarget="menu-perfil" aria-label="Abrir menu do perfil"><img class="foto-perfil" src="img/logo-tsl3d.png" alt="" width="52" height="52"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <div id="menu-perfil" popover>
+      <div class="quem"><img class="foto-perfil" src="img/logo-tsl3d.png" alt="" width="64" height="64"><p><b id="m-nome"></b><span id="m-funcao"></span></p></div>
+      <button id="btn-editar-perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7 8-7s8 2 8 7"/></svg>Editar perfil</button>
+      <button id="btn-foto-perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Mudar foto</button>
+      <button id="btn-sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Sair</button>
+    </div>
     <nav aria-label="Seções">
       <button data-vista="esteira">Esteira</button>
       <button data-vista="clientes">Clientes</button>
@@ -160,15 +166,30 @@
     <div><button class="btn" id="a-notificar">Ativar avisos no navegador</button><p class="dica" id="a-notificar-txt">O aviso aparece na tela enquanto esta página estiver aberta.</p></div>
     <div><div class="linha"><button class="btn" id="a-baixar">Baixar cópia de segurança</button><button class="btn" id="a-restaurar">Restaurar cópia</button></div><input type="file" id="a-arquivo" accept=".json,application/json" hidden>
     <p class="dica" id="a-onde"></p></div>
-    <button class="btn" id="btn-sair">Sair</button>
   </div>
+</dialog>
+
+<dialog id="dlg-perfil" class="menor" aria-labelledby="perfil-titulo">
+  <form id="form-perfil" novalidate>
+    <header><h2 id="perfil-titulo">Meu perfil</h2><button type="button" class="btn fechar">Fechar</button></header>
+    <div class="corpo">
+      <div class="troca-foto"><img id="pf-foto" src="img/logo-tsl3d.png" alt="Foto do perfil" width="120" height="120">
+        <div class="linha"><button type="button" class="btn" id="pf-trocar">Mudar foto</button><button type="button" class="btn" id="pf-tirar">Voltar para a logo</button></div>
+        <input type="file" id="pf-arquivo" accept="image/*" hidden></div>
+      <label>Nome<input id="pf-nome" maxlength="60" autocomplete="name"></label>
+      <label>Função<input id="pf-funcao" maxlength="60" placeholder="Ex.: Comandante da impressão" autocomplete="organization-title"></label>
+      <label>WhatsApp<input id="pf-tel" inputmode="tel" autocomplete="tel-national" placeholder="(00) 00000-0000"></label>
+      <p id="pf-erro" class="erro" role="alert"></p>
+    </div>
+    <footer><button class="btn primario">Salvar perfil</button></footer>
+  </form>
 </dialog>
 
 <dialog id="dlg-confirma" class="menor"><div class="corpo"><p id="confirma-txt"></p></div><footer><button class="btn" id="confirma-nao">Cancelar</button><button class="btn perigo" id="confirma-sim"></button></footer></dialog>
 
 <div id="toast" role="status" popover="manual"><span></span><button class="link" hidden>Desfazer</button></div>
-<script src="js/tema.js?v=3"></script>
-<script src="js/config.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/tema.js?v=4"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
