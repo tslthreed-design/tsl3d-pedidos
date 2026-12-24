@@ -36,7 +36,7 @@ function estacao() {
     <g clip-path="url(#e1)"><rect x="${cx - R}" y="${topo - 30}" width="${2 * R}" height="${R * 2}" fill="#4A5B94"/>${placas}<rect x="${cx - R}" y="${cy - 1}" width="${2 * R}" height="15" fill="#1A2350"/><rect x="${cx - R}" y="${cy + 5}" width="${2 * R}" height="3" fill="#3A4C8E"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#e2)"/>${luzes}</g>
     <ellipse cx="${cx}" cy="${topo}" rx="${m}" ry="${m * .13}" fill="#1B2A6E" stroke="#9BF0FF" stroke-width="3"/>
     <g fill="none" stroke="#4F6FD0" stroke-width="2">${[.75, .5, .25].map(k => `<ellipse cx="${cx}" cy="${topo}" rx="${m * k}" ry="${m * .13 * k}"/>`).join('')}</g>
-    <g class="bico"><path d="M${bico + 90} -60C${bico + 90} 40 ${bico} 40 ${bico} 120" fill="none" stroke="#B486FF" stroke-width="8"/><path d="M${bico + 90} -60C${bico + 90} 40 ${bico} 40 ${bico} 120" fill="none" stroke="#EADBFF" stroke-width="2.500"/>
+    <g class="bico"><path d="M${bico + 90} -900V-60C${bico + 90} 40 ${bico} 40 ${bico} 120" fill="none" stroke="#B486FF" stroke-width="8"/><path d="M${bico + 90} -900V-60C${bico + 90} 40 ${bico} 40 ${bico} 120" fill="none" stroke="#EADBFF" stroke-width="2.500"/>
     <rect x="${bico - 34}" y="118" width="68" height="62" rx="6" fill="url(#e3)" stroke="#D9C8FF" stroke-width="2"/><rect x="${bico - 42}" y="178" width="84" height="15" rx="4" fill="#24127A" stroke="#D9C8FF" stroke-width="2"/><path d="M${bico - 24} 194H${bico + 24}L${bico + 6} 260H${bico - 6}Z" fill="url(#e3)" stroke="#D9C8FF" stroke-width="2"/><circle cx="${bico}" cy="266" r="8" fill="#fff"/></g>
     ${calmo ? '' : '<style>.bico{animation:im 7s ease-in-out infinite alternate}@keyframes im{to{transform:translateX(-170px)}}</style>'}</svg>`;
 }
