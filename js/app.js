@@ -4,6 +4,7 @@ const USUARIO = 'TSL3D';
 const SENHA = '3D'; // só vale sem planilha; com ela, quem confere a senha é o script do Google
 const NUVEM = ENDERECO_PLANILHA;
 const ETAPAS = ['Na fila', 'Preparando', 'Imprimindo', 'Pronto p/ entrega', 'Entregue'];
+const LEGENDAS = ['No hangar', 'Traçando a rota', 'No hiperespaço', 'Aproximação final', 'Missão cumprida'];
 const ENTREGUE = ETAPAS.length - 1;
 const ORIGENS = ['Instagram', 'Indicação', 'WhatsApp', 'Facebook', 'Marketplace', 'Pessoalmente', 'Outro'];
 const MATERIAIS = ['PLA', 'PLA Silk', 'PETG', 'ABS', 'ASA', 'TPU', 'Resina', 'Outro'];
@@ -350,13 +351,15 @@ function notificar(forcar) {
 const cubo = '<svg viewBox="0 0 24 24" width="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg>';
 const fotoValida = f => /^(data:image\/|img\/exemplos\/)/.test(f || '');
 const mini = id => fotoValida(fotos.get(id)) ? `<img class="mini" src="${esc(fotos.get(id))}" alt="">` : `<span class="mini sem">${cubo}</span>`;
-const marca = etapa => `<span class="marca" role="img" aria-label="Etapa ${etapa + 1} de ${ETAPAS.length}">${[...'TSL3D'].map((l, i) => `<i class="${i <= etapa ? 'on' : ''}" style="--cor:var(--e${i})">${l}</i>`).join('')}</span>`;
+// Sabre de luz: cresce a cada etapa, fica vermelho se atrasar e verde quando entregue
+let ultimaMudanca = '';
+const sabre = (etapa, cls) => `<span class="sabre" role="img" aria-label="Etapa ${etapa + 1} de ${ETAPAS.length}" style="--cor:${etapa === ENTREGUE ? '#3DF08E' : cls === 'ruim' ? '#FF3D4F' : `var(--e${etapa})`}"><b></b><span><i style="width:${(etapa + 1) / ETAPAS.length * 100}%"></i></span></span>`;
 function cartao(p) {
   const s = situacaoPrazo(p);
-  return `<article class="cartao" data-id="${esc(p.id)}">
+  return `<article class="cartao${p.id === ultimaMudanca ? ' nova' : ''}" data-id="${esc(p.id)}">
     <div class="cima">${mini(p.id)}<div><button class="nome">${esc(nomeCliente(p.clienteId))}</button><p class="pecas">${esc(resumoItens(p))}</p></div></div>
     <div class="meio"><span>${reais(total(p))}</span><span class="prazo ${s.cls}">${esc(s.txt)}</span></div>
-    <div class="baixo">${marca(p.etapa)}${p.etapa < ENTREGUE ? `<button class="btn avancar" title="Mover para ${ETAPAS[p.etapa + 1]}">Avançar</button>` : ''}</div>
+    <div class="baixo">${sabre(p.etapa, s.cls)}${p.etapa < ENTREGUE ? `<button class="btn avancar" title="Mover para ${ETAPAS[p.etapa + 1]}">Avançar</button>` : ''}</div>
   </article>`;
 }
 function desenharEsteira() {
@@ -368,19 +371,21 @@ function desenharEsteira() {
   const rolagem = $('#esteira').scrollLeft;
   $('#esteira').innerHTML = ETAPAS.map((nome, e) => {
     const l = visiveis.filter(p => p.etapa === e).sort((a, b) => e === ENTREGUE ? (a.entregueEm < b.entregueEm ? 1 : -1) : situacaoPrazo(a).ordem - situacaoPrazo(b).ordem);
-    return `<section class="coluna" data-etapa="${e}" style="--cor:var(--e${e})" aria-label="${nome}"><header><h2>${nome}</h2><span>${l.length}</span></header>${l.map(cartao).join('') || `<p class="nada">${q ? 'Nada encontrado aqui.' : 'Nenhum pedido nesta etapa.'}</p>`}${e === ENTREGUE ? `<p class="nada">Depois de ${DIAS_NA_ESTEIRA} dias, o pedido fica só no histórico do cliente.</p>` : ''}</section>`;
+    return `<section class="coluna" data-etapa="${e}" style="--cor:var(--e${e})" aria-label="${nome}"><header><h2>${nome}</h2><span>${l.length}</span><small>${LEGENDAS[e]}</small></header>${l.map(cartao).join('') || `<p class="nada">${q ? 'Nada encontrado aqui.' : 'Nenhum pedido nesta etapa.'}</p>`}${e === ENTREGUE ? `<p class="nada">Depois de ${DIAS_NA_ESTEIRA} dias, o pedido fica só no histórico do cliente.</p>` : ''}</section>`;
   }).join('');
   $('#esteira').scrollLeft = rolagem;
+  ultimaMudanca = '';
 }
 $('#busca-pedido').oninput = desenharEsteira;
 function mudarEtapa(id, etapa) {
   const p = D.pedidos.find(x => x.id === id);
   if (!p || p.etapa === etapa) return;
   const antes = [p.etapa, p.entregueEm];
+  ultimaMudanca = id;
   p.etapa = etapa;
   p.entregueEm = etapa === ENTREGUE ? new Date().toISOString() : '';
   gravar();
-  avisar(`${nomeCliente(p.clienteId)}: ${ETAPAS[etapa]}`, () => {
+  avisar(`${nomeCliente(p.clienteId)}: ${etapa === ENTREGUE ? 'missão cumprida, pedido entregue' : ETAPAS[etapa]}`, () => {
     const atual = D.pedidos.find(x => x.id === id);
     if (atual) { [atual.etapa, atual.entregueEm] = antes; gravar(); }
   });
@@ -652,9 +657,11 @@ $('#c-excluir').onclick = async () => {
 
 /* ---------- filamentos ---------- */
 const corValida = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
-function rolo(f) {
-  const r = 15 + 25 * Math.min(1, f.peso / 1000); // o rolo afina conforme o filamento acaba
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#2A336F"/><circle cx="50" cy="50" r="41" fill="#0A0E2E"/>${f.peso > 0 ? `<circle cx="50" cy="50" r="${r}" fill="${corValida(f.cor)}" stroke="#ffffff55"/>${[.55, .7, .85].map(k => r * k > 14 ? `<circle cx="50" cy="50" r="${r * k}" fill="none" stroke="#0004"/>` : '').join('')}` : ''}<circle cx="50" cy="50" r="14" fill="#4A57A0"/><circle cx="50" cy="50" r="7" fill="#10153D"/></svg>`;
+function rolo(f) { // planeta na cor do filamento; o anel de energia mostra quanto resta
+  const id = 'pl' + esc(f.id), pct = Math.min(1, f.peso / 1000), v = 2 * Math.PI * 45, n = nivel(f);
+  const anel = `<g transform="rotate(-90 50 50)" fill="none" stroke-width="5"><circle cx="50" cy="50" r="45" stroke="#26326C"/><circle cx="50" cy="50" r="45" stroke="${['#FF8591', '#FFCB66', '#66E3AE'][n]}" stroke-dasharray="${pct * v} ${v}"/></g>`;
+  if (!n) return `<svg viewBox="0 0 100 100" aria-hidden="true">${anel}<g fill="#4A5792"><path d="M48 24A26 26 0 0 0 25 46L40 52 46 40Z"/><path d="M55 23A27 27 0 0 1 76 44L62 47 54 37Z"/><path d="M24 53A27 27 0 0 0 44 76L47 62 38 56Z"/><path d="M77 52A27 27 0 0 1 53 77L55 60 66 53Z"/><circle cx="51" cy="50" r="3"/><circle cx="45" cy="57" r="1.500"/><circle cx="60" cy="52" r="1.500"/></g></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="36"/></clipPath><radialGradient id="${id}s" cx=".3" cy=".28" r=".8"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#02040F" stop-opacity="0"/><stop offset="1" stop-color="#02040F" stop-opacity=".8"/></radialGradient></defs>${anel}<g clip-path="url(#${id})"><rect width="100" height="100" fill="${corValida(f.cor)}"/><path d="M10 34Q50 26 90 40V46Q50 34 10 42ZM10 60Q50 53 90 66V70Q50 60 10 65Z" fill="#7F8BB8" opacity=".35"/><circle cx="50" cy="50" r="36" fill="url(#${id}s)"/></g></svg>`;
 }
 function desenharFilamentos() {
   const faltam = D.filamentos.filter(f => nivel(f) < 2 && !f.comprado);
