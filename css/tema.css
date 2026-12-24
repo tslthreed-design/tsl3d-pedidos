@@ -44,6 +44,7 @@ h2{font-size:18px}
 @media(prefers-reduced-motion:no-preference){.cartao.nova .sabre i{animation:acender .5s ease-out}@keyframes acender{from{transform:scaleX(0)}}}
 .cartao.fantasma{box-shadow:0 0 26px #48DDFF88}
 
+@media(min-width:761px){#tela-login{padding:0 5%}}
 @media(max-width:760px){
   #tela-login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .arte{height:250px;order:-1}.arte svg{height:270px;width:auto}
