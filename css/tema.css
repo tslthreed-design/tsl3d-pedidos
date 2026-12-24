@@ -1,0 +1,55 @@
+/* Tema espacial: carregado depois de estilo.css */
+:root{--fundo:#03050F;--sup:#0B1233;--alto:#141D4B;--linha:#2C4A94;--amarelo:#FFE14A;--titulo:Michroma,Montserrat,sans-serif;--canto:4px 16px 4px 16px}
+h1,h2,.coluna h2{font-family:var(--titulo);font-weight:400}
+h1{color:var(--amarelo);font-size:clamp(22px,2.6vw,32px);line-height:1.25}
+h2{font-size:18px}
+.btn,input,select,textarea,.opcoes span{border-radius:4px 10px 4px 10px}
+.coluna,.cartao,.cli,.rolo,.brinde,.aviso,.vazio,dialog,.foto{border-radius:var(--canto)}
+.mini{border-radius:4px 10px 4px 10px}
+
+/* entrada: visor da nave */
+#tela-login{position:relative;overflow:hidden;background:#03050F;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+#ceu,#salto{position:absolute;inset:0;width:100%;height:100%}
+#salto{position:fixed;z-index:90;pointer-events:none;transition:opacity .45s}
+#form-login{position:relative;z-index:2;width:min(400px,100% - 40px);padding:28px;background:#0B1233E6;border:1px solid #4FA8FF;border-radius:6px 28px 6px 28px}
+#form-login img{width:128px;height:128px;margin:0 auto}
+#form-login h1{font-size:21px;text-align:center;margin:0}
+#form-login .lema{text-align:center;color:var(--suave);margin-top:-6px;font-size:15px}
+.arte{position:relative;z-index:1;background:none;display:grid;place-items:center}
+.arte svg{width:min(100%,82vh);height:auto;overflow:visible}
+.cabine{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* cena de batalha atrás do título */
+#tela-app{position:relative;min-height:100%;isolation:isolate}
+.cena{position:relative;height:0;z-index:-1}
+#batalha{position:absolute;left:0;top:0;width:100%;height:330px;mask-image:linear-gradient(#000 70%,transparent)}
+.topo{background:#070C24F2;border-bottom-color:#4FA8FF}
+.topo nav button{font-family:var(--titulo);font-size:13px;font-weight:400}
+.topo nav button[aria-current]{color:var(--amarelo);background:none;box-shadow:inset 0 -3px var(--amarelo);border-radius:0}
+.vista{padding-top:34px}
+.cabeca{min-height:138px;align-items:flex-end;margin-bottom:26px}
+.cabeca>div{flex:1 1 300px;max-width:520px;margin-right:auto}
+.cabeca p{color:#D3DBFF;text-shadow:0 0 8px #03050F,0 0 8px #03050F}
+.cabeca input{background:#0A0E2EE6}
+
+/* esteira */
+.coluna{background:#0B1233E8;border-top:3px solid var(--cor)}
+.coluna header{display:grid;grid-template-columns:1fr auto}
+.coluna h2{font-size:13px;line-height:1.4;color:color-mix(in srgb,var(--cor) 70%,#fff);-webkit-text-stroke:.35px}
+.coluna header small{grid-column:1/-1;color:var(--suave);font-size:13px;margin-top:2px}
+.sabre{flex:1;display:flex;align-items:center;height:22px}
+.sabre b{flex:none;width:26px;height:11px;border-radius:3px 1px 1px 3px;background:repeating-linear-gradient(90deg,#4C5674 0 3px,#C9D2EA 3px 6px);box-shadow:inset 0 -4px #0005}
+.sabre span{flex:1;height:7px;border-radius:0 5px 5px 0;background:#26326C}
+.sabre i{display:block;height:100%;min-width:8px;border-radius:0 5px 5px 0;background:linear-gradient(var(--cor),#fff 45% 55%,var(--cor));box-shadow:0 0 9px 1px var(--cor);transform-origin:left}
+@media(prefers-reduced-motion:no-preference){.cartao.nova .sabre i{animation:acender .5s ease-out}@keyframes acender{from{transform:scaleX(0)}}}
+.cartao.fantasma{box-shadow:0 0 26px #48DDFF88}
+
+@media(max-width:760px){
+  #tela-login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .arte{height:250px;order:-1}.arte svg{height:270px;width:auto}
+  #form-login{align-self:start;margin:-30px auto 24px;padding:20px}#form-login img{width:88px;height:88px;margin:0 auto}
+  .cabine{display:none}
+  .topo nav button{font-size:11.5px}
+  .vista{padding-top:104px}#batalha{height:300px}
+  .cabeca{min-height:0}
+}
