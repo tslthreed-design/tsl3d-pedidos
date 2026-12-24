@@ -44,6 +44,16 @@ h2{font-size:18px}
 @media(prefers-reduced-motion:no-preference){.cartao.nova .sabre i{animation:acender .5s ease-out}@keyframes acender{from{transform:scaleX(0)}}}
 .cartao.fantasma{box-shadow:0 0 26px #48DDFF88}
 
+/* vida do filamento */
+.prazo.meia{color:var(--ciano)}
+.campo-vida{border:0;margin:0;padding:0;min-width:0}.campo-vida legend{padding:0;margin-bottom:6px;font-weight:600;color:var(--suave)}
+.campo-vida label{flex:1}.campo-vida span{justify-content:center}
+.vida{display:flex;gap:4px}
+.vida button{flex:1;min-height:44px;padding:0 4px;border:1px solid var(--linha);border-radius:4px;background:#070C24;color:var(--suave);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.vida button:hover{color:var(--txt);border-color:#4FA8FF}
+.vida button[aria-pressed=true]{color:#070C24;border-color:transparent;font-weight:700}
+.vida .v-inicio[aria-pressed=true]{background:#66E3AE}.vida .v-meio[aria-pressed=true]{background:#48DDFF}.vida .v-fim[aria-pressed=true]{background:#FFCB66}
+
 /* perfil */
 #btn-perfil{position:relative;flex:none;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;line-height:0}
 .foto-perfil,#pf-foto{border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #4FA8FF}
