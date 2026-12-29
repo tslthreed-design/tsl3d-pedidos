@@ -54,6 +54,16 @@ h2{font-size:18px}
 .vida button[aria-pressed=true]{color:#070C24;border-color:transparent;font-weight:700}
 .vida .v-inicio[aria-pressed=true]{background:#66E3AE}.vida .v-meio[aria-pressed=true]{background:#48DDFF}.vida .v-fim[aria-pressed=true]{background:#FFCB66}
 
+/* pagamento */
+.selo{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:8px 0;padding:4px 10px;border:1px solid #FFCB66;border-radius:4px 10px 4px 10px;background:none;color:#FFCB66;font:inherit;font-size:14px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer}
+.selo::before{content:"";flex:none;width:14px;height:14px;border:2px solid currentColor;border-radius:50%}
+.selo:hover{background:#FFCB661f}
+.selo.ok{border-color:#66E3AE;color:#66E3AE}.selo.ok:hover{background:#66E3AE1f}
+.selo.ok::before{border:0;background:currentColor;clip-path:polygon(12% 48%,0 62%,38% 100%,100% 22%,86% 8%,37% 70%)}
+.hist em{font-style:normal;font-weight:700;color:#FFCB66}.hist em.ok{color:#66E3AE}
+[name=pago][value=nao]:checked+span{background:#FFCB66;border-color:#FFCB66;color:#070C24}
+[name=pago][value=sim]:checked+span{background:#66E3AE;border-color:#66E3AE;color:#070C24}
+
 /* perfil */
 #btn-perfil{position:relative;flex:none;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;line-height:0}
 .foto-perfil,#pf-foto{border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #4FA8FF}
@@ -82,3 +92,5 @@ h2{font-size:18px}
   .vista{padding-top:104px}#batalha{height:300px}
   .cabeca{min-height:0}
 }
+
+#toast{width:max-content;max-width:calc(100% - 24px)}#toast button{flex:none;white-space:nowrap}
