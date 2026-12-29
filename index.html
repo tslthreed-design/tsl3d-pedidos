@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@500;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=5">
-<link rel="stylesheet" href="css/tema.css?v=5">
+<link rel="stylesheet" href="css/estilo.css?v=7">
+<link rel="stylesheet" href="css/tema.css?v=7">
 </head>
 <body>
 
@@ -103,6 +103,12 @@
           </div>
           <label id="p-campo-data">Entregar até<input type="date" id="p-data"></label>
         </fieldset>
+        <fieldset><legend>Pagamento</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="pago" value="nao"><span>Pendente</span></label>
+            <label><input type="radio" name="pago" value="sim"><span>Pago</span></label>
+          </div>
+        </fieldset>
         <label>Etapa<select id="p-etapa"></select></label>
         <label>Observações<textarea id="p-obs" rows="3" placeholder="Cor, tamanho, acabamento, link do modelo"></textarea></label>
       </div>
@@ -161,6 +167,7 @@
 <dialog id="dlg-avisos" class="menor" aria-labelledby="avisos-titulo">
   <header><h2 id="avisos-titulo">Avisos</h2><button type="button" class="btn fechar">Fechar</button></header>
   <div class="corpo" id="lista-avisos"></div>
+  <footer id="avisos-rodape"><button type="button" class="btn" id="avisos-voltar"></button><button type="button" class="btn primario" id="avisos-limpar">Limpar avisos</button></footer>
 </dialog>
 
 <dialog id="dlg-ajustes" class="menor" aria-labelledby="ajustes-titulo">
@@ -193,8 +200,8 @@
 <dialog id="dlg-confirma" class="menor"><div class="corpo"><p id="confirma-txt"></p></div><footer><button class="btn" id="confirma-nao">Cancelar</button><button class="btn perigo" id="confirma-sim"></button></footer></dialog>
 
 <div id="toast" role="status" popover="manual"><span></span><button class="link" hidden>Desfazer</button></div>
-<script src="js/tema.js?v=5"></script>
-<script src="js/config.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/tema.js?v=7"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>
