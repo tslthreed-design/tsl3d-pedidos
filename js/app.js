@@ -105,6 +105,7 @@ function marcarFoto(id, img, d = D) {
 }
 // mudaFoto: {id, img}; img vazio apaga a imagem
 async function gravar(mudaFoto) {
+  esquecerLimpos();
   if (mudaFoto && mudaFoto.img !== (fotos.get(mudaFoto.id) || '')) marcarFoto(mudaFoto.id, mudaFoto.img);
   try {
     await transacao((dados, fs) => {
@@ -227,13 +228,13 @@ const vazio = () => ({clientes: [], pedidos: [], filamentos: [], config: {dias: 
 function exemplos() {
   const agora = n => new Date(Date.now() + n * 864e5).toISOString();
   const c = (id, nome, tel, origem, indicou = '') => ({id, nome, tel, insta: '', origem, indicou, end: '', obs: '', brindes: 0, criadoEm: agora(-60)});
-  const p = (id, clienteId, itens, prazo, data, etapa, criado, obs = '') => ({id, clienteId, itens: itens.map(([peca, qtd, valor]) => ({peca, qtd, valor})), prazo, data, etapa, obs, criadoEm: agora(criado), entregueEm: etapa === ENTREGUE ? agora(criado + 5) : ''});
+  const p = (id, clienteId, itens, prazo, data, etapa, criado, obs = '', pago = etapa === ENTREGUE) => ({id, clienteId, pago, itens: itens.map(([peca, qtd, valor]) => ({peca, qtd, valor})), prazo, data, etapa, obs, criadoEm: agora(criado), entregueEm: etapa === ENTREGUE ? agora(criado + 5) : ''});
   const f = (id, nome, cor, material, peso, minimo = 200, comprado = false) => ({id, nome, cor, material, marca: '', peso, minimo, comprado});
   return {
     d: {
       clientes: [c('c1', 'Júlio', '11955500101', 'Instagram'), c('c2', 'Camila', '11955500102', 'Indicação', 'c1'), c('c3', 'Rafael', '11955500103', 'WhatsApp'), c('c4', 'Bianca', '11955500104', 'Indicação', 'c1')],
       pedidos: [
-        p('p1', 'c1', [['Caminhão com carreta', 1, 180]], 'data', somaDias(2), 1, -4, 'Cabine vermelha.'),
+        p('p1', 'c1', [['Caminhão com carreta', 1, 180]], 'data', somaDias(2), 1, -4, 'Cabine vermelha.', true),
         p('p2', 'c2', [['Chaveiro laço', 10, 8]], 'data', somaDias(9), 0, -1),
         p('p3', 'c3', [['Organizador de mesa', 1, 65], ['Suporte de cabo', 2, 12.5]], 'data', somaDias(-1), 2, -8),
         p('p4', 'c4', [['Caixa com trava', 2, 45]], 'imediato', '', 3, -3),
@@ -317,16 +318,26 @@ function situacaoPrazo(p) {
   return {txt: 'Até ' + dataBR(p.data), cls: '', ordem: n};
 }
 const nivel = f => f.peso <= 0 ? 0 : f.peso <= f.minimo ? 1 : 2;
-function avisos() {
+function todosAvisos() {
   const ped = D.pedidos.map(p => ({p, s: situacaoPrazo(p)})).filter(x => x.s.avisa).sort((a, b) => a.s.ordem - b.s.ordem)
-    .map(({p, s}) => ({tipo: 'pedido', id: p.id, titulo: `${nomeCliente(p.clienteId)}: ${resumoItens(p)}`, txt: `${s.txt}. Etapa: ${ETAPAS[p.etapa]}`, cls: s.cls}));
+    .map(({p, s}) => ({tipo: 'pedido', id: p.id, chave: ['p', p.id, p.prazo, p.data, s.ordem < 0 ? 'passou' : s.ordem === 0 ? 'hoje' : 'perto'].join(':'), titulo: `${nomeCliente(p.clienteId)}: ${resumoItens(p)}`, txt: `${s.txt}. Etapa: ${ETAPAS[p.etapa]}`, cls: s.cls}));
   const fil = D.filamentos.filter(f => nivel(f) < 2 && !f.comprado).sort((a, b) => a.peso - b.peso)
-    .map(f => ({tipo: 'filamento', id: f.id, titulo: `Filamento ${f.nome} (${f.material})`, txt: nivel(f) ? `Acabando, restam ${f.peso} g` : 'Acabou', cls: nivel(f) ? 'perto' : 'ruim'}));
+    .map(f => ({tipo: 'filamento', id: f.id, chave: ['f', f.id, nivel(f)].join(':'), titulo: `Filamento ${f.nome} (${f.material})`, txt: nivel(f) ? `Acabando, restam ${f.peso} g` : 'Acabou', cls: nivel(f) ? 'perto' : 'ruim'}));
   return [...ped, ...fil];
 }
-$('#btn-avisos').onclick = () => {
-  const l = avisos();
-  $('#lista-avisos').innerHTML = l.length ? l.map((a, i) => `<button class="aviso" data-i="${i}">${esc(a.titulo)}<small class="prazo ${a.cls}">${esc(a.txt)}</small></button>`).join('') : '<p>Nada urgente. Nenhum prazo chegando e nenhum filamento acabando.</p>';
+/* Limpar um aviso guarda a chave dele em config.limpos. A chave leva a situação junto (faltam dias,
+   hoje, atrasado; acabando, acabou), então o aviso volta quando a situação muda. */
+const avisos = () => { const l = D.config.limpos || []; return todosAvisos().filter(a => !l.includes(a.chave)); };
+function esquecerLimpos() { // comprou ou entregou: se acontecer de novo, avisa de novo
+  if (!D.config.limpos?.length) return;
+  const vivos = new Set(todosAvisos().map(a => a.chave));
+  D.config.limpos = D.config.limpos.filter(c => vivos.has(c));
+}
+function mudarLimpos(lista) { D.config = {...D.config, limpos: lista}; return gravar(); }
+function mostrarAvisos() {
+  const l = avisos(), escondidos = todosAvisos().length - l.length;
+  $('#lista-avisos').innerHTML = l.length ? l.map((a, i) => `<button class="aviso" data-i="${i}">${esc(a.titulo)}<small class="prazo ${a.cls}">${esc(a.txt)}</small></button>`).join('')
+    : `<p>${escondidos ? 'Nenhum aviso novo.' : 'Nada urgente. Nenhum prazo chegando e nenhum filamento acabando.'}</p>`;
   $('#lista-avisos').onclick = e => {
     const b = e.target.closest('[data-i]');
     if (!b) return;
@@ -334,8 +345,19 @@ $('#btn-avisos').onclick = () => {
     $('#dlg-avisos').close();
     a.tipo === 'pedido' ? abrirPedido(a.id) : irPara('filamentos');
   };
-  $('#dlg-avisos').showModal();
+  $('#avisos-limpar').hidden = !l.length;
+  $('#avisos-voltar').hidden = !escondidos;
+  $('#avisos-voltar').textContent = `Mostrar ${plural(escondidos, 'aviso limpo', 'avisos limpos')}`;
+  $('#avisos-rodape').hidden = !l.length && !escondidos;
+}
+$('#btn-avisos').onclick = () => { mostrarAvisos(); $('#dlg-avisos').showModal(); };
+$('#avisos-limpar').onclick = () => {
+  const antes = D.config.limpos || [], n = avisos().length;
+  $('#dlg-avisos').close();
+  mudarLimpos(todosAvisos().map(a => a.chave));
+  avisar(n === 1 ? '1 aviso limpo' : `${n} avisos limpos`, () => mudarLimpos(antes));
 };
+$('#avisos-voltar').onclick = () => { mudarLimpos([]); mostrarAvisos(); };
 // Uma notificação por dia, ou de novo se a lista de urgências mudar
 function notificar(forcar) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -354,18 +376,22 @@ const mini = id => fotoValida(fotos.get(id)) ? `<img class="mini" src="${esc(fot
 // Sabre de luz: cresce a cada etapa, fica vermelho se atrasar e verde quando entregue
 let ultimaMudanca = '';
 const sabre = (etapa, cls) => `<span class="sabre" role="img" aria-label="Etapa ${etapa + 1} de ${ETAPAS.length}" style="--cor:${etapa === ENTREGUE ? '#3DF08E' : cls === 'ruim' ? '#FF3D4F' : `var(--e${etapa})`}"><b></b><span><i style="width:${(etapa + 1) / ETAPAS.length * 100}%"></i></span></span>`;
+const PAGO = p => p.pago ? 'Pago' : 'Pagamento pendente';
 function cartao(p) {
   const s = situacaoPrazo(p);
   return `<article class="cartao${p.id === ultimaMudanca ? ' nova' : ''}" data-id="${esc(p.id)}">
     <div class="cima">${mini(p.id)}<div><button class="nome">${esc(nomeCliente(p.clienteId))}</button><p class="pecas">${esc(resumoItens(p))}</p></div></div>
     <div class="meio"><span>${reais(total(p))}</span><span class="prazo ${s.cls}">${esc(s.txt)}</span></div>
+    <button class="selo${p.pago ? ' ok' : ''}" title="${p.pago ? 'Marcar como pendente' : 'Marcar como pago'}">${PAGO(p)}</button>
     <div class="baixo">${sabre(p.etapa, s.cls)}${p.etapa < ENTREGUE ? `<button class="btn avancar" title="Mover para ${ETAPAS[p.etapa + 1]}">Avançar</button>` : ''}</div>
   </article>`;
 }
 function desenharEsteira() {
   const q = semAcento($('#busca-pedido').value);
   const abertos = D.pedidos.filter(p => p.etapa !== ENTREGUE);
-  $('#resumo').textContent = abertos.length ? `${plural(abertos.length, 'pedido', 'pedidos')} em andamento, somando ${reais(abertos.reduce((s, p) => s + total(p), 0))}. Segure um pedido e arraste para mudar a etapa.` : 'Nenhum pedido em andamento.';
+  const receber = D.pedidos.filter(p => !p.pago).reduce((s, p) => s + total(p), 0); // inclui entregues que ainda não pagaram
+  const falta = receber ? ` Falta receber ${reais(receber)}.` : D.pedidos.length ? ' Tudo pago.' : '';
+  $('#resumo').textContent = abertos.length ? `${plural(abertos.length, 'pedido', 'pedidos')} em andamento, somando ${reais(abertos.reduce((s, p) => s + total(p), 0))}.${falta} Segure um pedido e arraste para mudar a etapa.` : 'Nenhum pedido em andamento.' + falta;
   const limite = Date.now() - DIAS_NA_ESTEIRA * 864e5;
   const visiveis = D.pedidos.filter(p => (p.etapa !== ENTREGUE || new Date(p.entregueEm) > limite) && (!q || semAcento(nomeCliente(p.clienteId) + ' ' + resumoItens(p)).includes(q)));
   const rolagem = $('#esteira').scrollLeft;
@@ -391,11 +417,23 @@ function mudarEtapa(id, etapa) {
   });
 }
 
+function mudarPago(id) {
+  const p = D.pedidos.find(x => x.id === id);
+  if (!p) return;
+  const antes = !!p.pago;
+  p.pago = !antes;
+  gravar();
+  avisar(`${nomeCliente(p.clienteId)}: ${p.pago ? 'pago' : 'pagamento pendente'}`, () => {
+    const atual = D.pedidos.find(x => x.id === id);
+    if (atual) { atual.pago = antes; gravar(); }
+  });
+}
+
 /* arrastar: no mouse começa ao mover; no toque, depois de segurar */
 let arrasto = null, ignorarClique = false;
 $('#esteira').addEventListener('pointerdown', e => {
   const el = e.target.closest('.cartao');
-  if (!el || e.button || arrasto || e.target.closest('.avancar')) return;
+  if (!el || e.button || arrasto || e.target.closest('.avancar,.selo')) return;
   ignorarClique = false;
   arrasto = {el, id: el.dataset.id, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, toque: e.pointerType !== 'mouse'};
   if (arrasto.toque) arrasto.espera = setTimeout(comecarArrasto, 280);
@@ -462,6 +500,7 @@ $('#esteira').addEventListener('click', e => {
   const el = e.target.closest('.cartao');
   if (!el || ignorarClique) return;
   if (e.target.closest('.avancar')) mudarEtapa(el.dataset.id, D.pedidos.find(p => p.id === el.dataset.id).etapa + 1);
+  else if (e.target.closest('.selo')) mudarPago(el.dataset.id);
   else abrirPedido(el.dataset.id);
 });
 
@@ -480,6 +519,7 @@ function abrirPedido(id, clienteId = '') {
   $('#p-obs').value = R.obs;
   $(`[name=prazo][value=${['data', 'imediato', 'sem'].includes(R.prazo) ? R.prazo : 'sem'}]`).checked = true;
   $('#p-campo-data').hidden = R.prazo !== 'data';
+  $(`[name=pago][value=${R.pago ? 'sim' : 'nao'}]`).checked = true;
   desenharItens(); desenharFoto();
   $('#dlg-pedido').showModal();
 }
@@ -546,7 +586,7 @@ $('#form-pedido').onsubmit = async e => {
   if (erro) return;
   const etapa = Number($('#p-etapa').value), antigo = D.pedidos.find(p => p.id === R.id);
   const {foto, ...resto} = R;
-  const p = {...resto, id: antigo ? R.id : novoId(), clienteId, itens, data, etapa, obs: $('#p-obs').value.trim(), criadoEm: R.criadoEm || new Date().toISOString(), entregueEm: etapa === ENTREGUE ? (R.entregueEm || new Date().toISOString()) : ''};
+  const p = {...resto, id: antigo ? R.id : novoId(), clienteId, itens, data, etapa, pago: $('[name=pago]:checked').value === 'sim', obs: $('#p-obs').value.trim(), criadoEm: R.criadoEm || new Date().toISOString(), entregueEm: etapa === ENTREGUE ? (R.entregueEm || new Date().toISOString()) : ''};
   antigo ? D.pedidos[D.pedidos.indexOf(antigo)] = p : D.pedidos.push(p);
   $('#dlg-pedido').close();
   await gravar({id: p.id, img: foto});
@@ -603,7 +643,7 @@ function desenharFicha() {
       ${indicados.length ? `<p><span>Já indicou:</span> ${esc(indicados.map(x => x.nome).join(', '))}</p>` : ''}
       ${c.end ? `<p><span>Endereço:</span> ${esc(c.end)}</p>` : ''}${c.obs ? `<p><span>Observações:</span> ${esc(c.obs)}</p>` : ''}
     </div>
-    <div><h3>Histórico de pedidos</h3>${k.ps.length ? [...k.ps].sort((a, b) => a.criadoEm < b.criadoEm ? 1 : -1).map(p => `<button class="hist" data-p="${esc(p.id)}">${mini(p.id)}<span>${esc(resumoItens(p))}<small>Pedido em ${dataBR(isoDia(new Date(p.criadoEm)))}. ${ETAPAS[p.etapa]}</small></span><b>${reais(total(p))}</b></button>`).join('') : '<p class="dica">Ainda não fez nenhum pedido.</p>'}</div>
+    <div><h3>Histórico de pedidos</h3>${k.ps.length ? [...k.ps].sort((a, b) => a.criadoEm < b.criadoEm ? 1 : -1).map(p => `<button class="hist" data-p="${esc(p.id)}">${mini(p.id)}<span>${esc(resumoItens(p))}<small>Pedido em ${dataBR(isoDia(new Date(p.criadoEm)))}. ${ETAPAS[p.etapa]}. <em class="${p.pago ? 'ok' : ''}">${PAGO(p)}</em></small></span><b>${reais(total(p))}</b></button>`).join('') : '<p class="dica">Ainda não fez nenhum pedido.</p>'}</div>
   </div>
   <footer><button class="btn" data-a="editar">Editar cadastro</button>${zap.length >= 10 ? `<a class="btn" href="https://wa.me/55${zap}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ''}<button class="btn primario" data-a="pedido">Novo pedido</button></footer>`;
 }
