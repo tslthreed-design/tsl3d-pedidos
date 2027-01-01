@@ -94,3 +94,9 @@ h2{font-size:18px}
 }
 
 #toast{width:max-content;max-width:calc(100% - 24px)}#toast button{flex:none;white-space:nowrap}
+
+/* lixeira do pedido */
+.cartao{position:relative}.cartao .cima{padding-right:30px}
+.lixo{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:none;color:#8E9AD6;cursor:pointer}
+.lixo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lixo:hover,.lixo:focus-visible{color:#FF7A85}
