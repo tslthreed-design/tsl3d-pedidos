@@ -380,6 +380,7 @@ const PAGO = p => p.pago ? 'Pago' : 'Pagamento pendente';
 function cartao(p) {
   const s = situacaoPrazo(p);
   return `<article class="cartao${p.id === ultimaMudanca ? ' nova' : ''}" data-id="${esc(p.id)}">
+    <button class="lixo" title="Excluir pedido" aria-label="Excluir pedido de ${esc(nomeCliente(p.clienteId))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
     <div class="cima">${mini(p.id)}<div><button class="nome">${esc(nomeCliente(p.clienteId))}</button><p class="pecas">${esc(resumoItens(p))}</p></div></div>
     <div class="meio"><span>${reais(total(p))}</span><span class="prazo ${s.cls}">${esc(s.txt)}</span></div>
     <button class="selo${p.pago ? ' ok' : ''}" title="${p.pago ? 'Marcar como pendente' : 'Marcar como pago'}">${PAGO(p)}</button>
@@ -433,7 +434,7 @@ function mudarPago(id) {
 let arrasto = null, ignorarClique = false;
 $('#esteira').addEventListener('pointerdown', e => {
   const el = e.target.closest('.cartao');
-  if (!el || e.button || arrasto || e.target.closest('.avancar,.selo')) return;
+  if (!el || e.button || arrasto || e.target.closest('.avancar,.selo,.lixo')) return;
   ignorarClique = false;
   arrasto = {el, id: el.dataset.id, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, toque: e.pointerType !== 'mouse'};
   if (arrasto.toque) arrasto.espera = setTimeout(comecarArrasto, 280);
@@ -501,6 +502,7 @@ $('#esteira').addEventListener('click', e => {
   if (!el || ignorarClique) return;
   if (e.target.closest('.avancar')) mudarEtapa(el.dataset.id, D.pedidos.find(p => p.id === el.dataset.id).etapa + 1);
   else if (e.target.closest('.selo')) mudarPago(el.dataset.id);
+  else if (e.target.closest('.lixo')) excluirPedido(el.dataset.id);
   else abrirPedido(el.dataset.id);
 });
 
@@ -593,15 +595,16 @@ $('#form-pedido').onsubmit = async e => {
   if ($('#dlg-ficha').open) desenharFicha();
   avisar('Pedido salvo.');
 };
-$('#p-excluir').onclick = async () => {
-  if (!await confirmar('Excluir este pedido? Ele também sai do histórico do cliente e não dá para recuperar.', 'Excluir pedido')) return;
-  const id = R.id;
-  D.pedidos = D.pedidos.filter(p => p.id !== id);
-  $('#dlg-pedido').close();
+async function excluirPedido(id) {
+  const p = D.pedidos.find(x => x.id === id);
+  if (!p || !await confirmar(`Excluir o pedido de ${nomeCliente(p.clienteId)} (${resumoItens(p)}, ${reais(total(p))})? Ele também sai do histórico do cliente e não dá para recuperar.`, 'Excluir pedido')) return;
+  D.pedidos = D.pedidos.filter(x => x.id !== id);
+  if ($('#dlg-pedido').open) $('#dlg-pedido').close();
   await gravar({id, img: ''});
   if ($('#dlg-ficha').open) desenharFicha();
   avisar('Pedido excluído.');
-};
+}
+$('#p-excluir').onclick = () => excluirPedido(R.id);
 
 /* ---------- clientes ---------- */
 function contas(c) {
